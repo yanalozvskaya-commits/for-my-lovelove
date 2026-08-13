@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Собери сердечки! ❤️</title>
+
+  <!-- Подключаем милый шрифт с Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffe4e8;
+      font-family: 'Comfortaa', cursive, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Мобильный контейнер игры */
+    #game-container {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      max-height: 850px;
+      background: linear-gradient(180deg, #ffd1dc 0%, #ffe4e8 100%);
+      box-shadow: 0 10px 30px rgba(255, 105, 180, 0.2);
+      overflow: hidden;
+    }
+
+    /* Верхняя панель (счетчик) */
+    #hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .hud-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(5px);
+      padding: 8px 16px;
+      border-radius: 20px;
+      color: #ff477e;
+      font-weight: bold;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      border: 2px solid #ffb3c1;
+    }
+
+    /* Игровое поле Canvas */
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Кнопки управления для телефона */
+    #controls {
+      position: absolute;
+      bottom: 25px;
+      left: 0;
+      right: 0;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .dpad {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 65px;
+      height: 65px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 3px solid #ff85a1;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      color: #ff477e;
+      box-shadow: 0 6px 15px rgba(255, 71, 126, 0.2);
+      active {
+        transform: scale(0.92);
+        background: #ff85a1;
+        color: white;
+      }
+    }
+
+    .btn-jump {
+      width: 75px;
+      height: 75px;
+      background: linear-gradient(135deg, #ff85a1, #ff477e);
+      color: white;
+      border: none;
+    }
+
+    /* Финальное модальное окно */
+    #win-screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255, 240, 243, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+      padding: 30px;
+      text-align: center;
+    }
+
+    #win-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .win-card {
+      background: white;
+      padding: 30px 20px;
+      border-radius: 25px;
+      border: 3px solid #ffb3c1;
+      box-shadow: 0 15px 35px rgba(255, 71, 126, 0.15);
+      max-width: 320px;
+    }
+
+    .win-card h2 {
+      color: #ff477e;
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .win-card p {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .restart-btn {
+      margin-top: 15px;
+      padding: 12px 28px;
+      background: #ff477e;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 16px;
+      box-shadow: 0 5px 15px rgba(255, 71, 126, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <div id="hud">
+    <div class="hud-card">🐾 Котик</div>
+    <div class="hud-card" id="heart-counter">❤️ 0 / 3</div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="controls">
+    <div class="dpad">
+      <div class="btn" id="btn-left">◀</div>
+      <div class="btn" id="btn-right">▶</div>
+    </div>
+    <div class="btn btn-jump" id="btn-jump">▲</div>
+  </div>
+
+  <!-- Открытка в конце -->
+  <div id="win-screen">
+    <div class="win-card">
+      <div style="font-size: 50px; margin-bottom: 10px;">🐱❤️</div>
+      <h2>Ты собрала все сердечки!</h2>
+      <p>Каждое сердечко в этой игре — это напоминание о том, как сильно я тебя люблю!</p>
+      <button class="restart-btn" onclick="resetGame()">Сыграть ещё раз</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('game-container');
+
+// Настройка размеров под экран
+function resize() {
+  canvas.width = container.clientWidth;
+  canvas.height = container.clientHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Состояние игры
+let heartsCollected = 0;
+const totalHearts = 3;
+
+// Игрок (Котик)
+const player = {
+  x: 50,
+  y: 300,
+  width: 40,
+  height: 40,
+  vx: 0,
+  vy: 0,
+  speed: 4,
+  jumpForce: -11,
+  isGrounded: false
+};
+
+// Физика
+const gravity = 0.45;
+
+// Платформы (пастельные коричневые/розовые островки)
+const platforms = [
+  { x: 0, y: canvas.height - 100, w: 200, h: 100 },
+  { x: 180, y: canvas.height - 220, w: 120, h: 20 },
+  { x: 50, y: canvas.height - 340, w: 120, h: 20 },
+  { x: 220, y: canvas.height - 460, w: 140, h: 20 }
+];
+
+// Сердечки для сбора
+const hearts = [
+  { x: 220, y: canvas.height - 260, collected: false },
+  { x: 90, y: canvas.height - 380, collected: false },
+  { x: 280, y: canvas.height - 500, collected: false }
+];
+
+// Управление
+const keys = { left: false, right: false };
+
+function bindTouch(id, onPress, onRelease) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); onPress(); });
+  el.addEventListener('touchend', (e) => { e.preventDefault(); onRelease(); });
+  el.addEventListener('mousedown', onPress);
+  el.addEventListener('mouseup', onRelease);
+}
+
+bindTouch('btn-left', () => keys.left = true, () => keys.left = false);
+bindTouch('btn-right', () => keys.right = true, () => keys.right = false);
+bindTouch('btn-jump', () => {
+  if (player.isGrounded) {
+    player.vy = player.jumpForce;
+    player.isGrounded = false;
+  }
+}, () => {});
+
+// Обновление физики
+function update() {
+  if (keys.left) player.vx = -player.speed;
+  else if (keys.right) player.vx = player.speed;
+  else player.vx = 0;
+
+  player.vy += gravity;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  // Границы экрана
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+  // Проверка столкновений с платформами
+  player.isGrounded = false;
+  platforms.forEach(p => {
+    if (
+      player.x < p.x + p.w &&
+      player.x + player.width > p.x &&
+      player.y + player.height >= p.y &&
+      player.y + player.height <= p.y + p.h + player.vy
+    ) {
+      player.y = p.y - player.height;
+      player.vy = 0;
+      player.isGrounded = true;
+    }
+  });
+
+  // Падение вниз — респаун
+  if (player.y > canvas.height) {
+    player.x = 50;
+    player.y = canvas.height - 200;
+    player.vy = 0;
+  }
+
+  // Сбор сердечек
+  hearts.forEach(h => {
+    if (!h.collected) {
+      let dist = Math.hypot((player.x + 20) - h.x, (player.y + 20) - h.y);
+      if (dist < 30) {
+        h.collected = true;
+        heartsCollected++;
+        document.getElementById('heart-counter').innerText = `❤️ ${heartsCollected} / ${totalHearts}`;
+        if (heartsCollected === totalHearts) {
+          setTimeout(() => {
+            document.getElementById('win-screen').classList.add('active');
+          }, 300);
+        }
+      }
+    }
+  });
+}
+
+// Отрисовка
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Отрисовка платформ
+  platforms.forEach(p => {
+    ctx.fillStyle = "#ffb3c1";
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 10);
+    ctx.fill();
+  });
+
+  // Отрисовка сердечек
+  hearts.forEach(h => {
+    if (!h.collected) {
+      ctx.font = "26px serif";
+      ctx.fillText("❤️", h.x - 13, h.y + 10);
+    }
+  });
+
+  // Отрисовка котика (эмодзи)
+  ctx.font = "36px serif";
+  ctx.fillText("🐱", player.x, player.y + 32);
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+function resetGame() {
+  heartsCollected = 0;
+  document.getElementById('heart-counter').innerText = `❤️ 0 / ${totalHearts}`;
+  hearts.forEach(h => h.collected = false);
+  player.x = 50;
+  player.y = canvas.height - 200;
+  document.getElementById('win-screen').classList.remove('active');
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
